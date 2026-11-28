@@ -15,6 +15,7 @@ Business rules used here:
 from __future__ import annotations
 
 import logging
+import unicodedata
 from datetime import date, datetime, timezone
 from typing import Callable
 
@@ -30,6 +31,7 @@ EXPIRED_REASON = "Not reviewed before the start time"  # BR-18
 log = logging.getLogger(__name__)
 TITLE_MAX = 120  # event.title is VARCHAR(120)
 CATEGORY_MAX = 60  # event.category is VARCHAR(60), like an interest
+DESCRIPTION_MAX = 2000  # pentest P5 hardening limit (#51)
 
 
 def _utc_now() -> datetime:
@@ -40,6 +42,11 @@ def _utc_now() -> datetime:
 def _fold(text: str) -> str:
     """Trim, join inner spaces and ignore case (BR-14). Turkish capital İ becomes a plain i, as in profiles.py."""
     return " ".join((text or "").split()).replace("İ", "i").lower()
+
+
+def _has_control_chars(text: str) -> bool:
+    """Return True if text contains ASCII/Unicode control characters (category Cc, e.g. CR, LF, ESC)."""
+    return any(unicodedata.category(ch) == "Cc" for ch in (text or ""))
 
 
 class EventService:
@@ -81,14 +88,19 @@ class EventService:
         """Create an event request with status PENDING. It holds the facility slot but is
         not listed until an admin approves it (UC-12)."""
         self.auth.require_role(organizer_id, Role.STUDENT)
+        if _has_control_chars(title) or _has_control_chars(category):
+            raise ValidationError("Title and category cannot contain control characters.")
         title = (title or "").strip()
         category = _fold(category)  # BR-14: stored trimmed and lower case (DB check ck_event_category_normalized)
+        description = (description or "").strip()
         if not title or not category:  # UC-04 1a
             raise ValidationError("Please enter a title and a category.")
         if len(title) > TITLE_MAX:
             raise ValidationError(f"The title can be at most {TITLE_MAX} characters long.")
         if len(category) > CATEGORY_MAX:
             raise ValidationError(f"The category can be at most {CATEGORY_MAX} characters long.")
+        if len(description) > DESCRIPTION_MAX:
+            raise ValidationError(f"The description can be at most {DESCRIPTION_MAX} characters long.")
         if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < MIN_CAPACITY:
             raise ValidationError(f"The capacity must be a whole number of at least {MIN_CAPACITY}.")  # 3a, BR-04
         if slot.start <= self.clock():  # UC-04: an event request is for a future time
@@ -107,7 +119,7 @@ class EventService:
                     facility_id=facility_id,
                     slot=slot,
                     capacity=capacity,
-                    description=(description or "").strip(),
+                    description=description,
                     participant_ids=[organizer_id],  # BR-05
                     status=EventStatus.PENDING,  # BR-15
                 )
