@@ -97,6 +97,26 @@ def test_title_and_category_are_required_and_limited():
             create(svc, **bad)
 
 
+def test_title_and_category_reject_control_characters():
+    svc = make_service()
+    for bad in (
+        {"title": "Football\r\nATTENDEE:evil@bilgi.edu.tr"},
+        {"title": "Chess\x00Night"},
+        {"category": "sports\nBEGIN:VEVENT"},
+        {"category": "music\x1b[31m"},
+    ):
+        with pytest.raises(ValidationError):
+            create(svc, **bad)
+    assert create(svc, title="Family night 👨‍👩‍👧", hour=14).title == "Family night 👨‍👩‍👧"
+
+
+def test_description_length_is_limited():
+    svc = make_service()
+    assert len(create(svc, description="a" * 2000).description) == 2000
+    with pytest.raises(ValidationError):
+        create(svc, description="a" * 2001)
+
+
 def test_category_is_stored_trimmed_and_lower_case():
     assert create(make_service(), category="  Board   GAMES ").category == "board games"  # BR-14
     assert create(make_service(), category="İlk Yardım", hour=12).category == "ilk yardım"  # Turkish İ
