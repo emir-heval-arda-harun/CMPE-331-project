@@ -23,7 +23,7 @@ Rules: only our own code and a local copy of the app were attacked. The live sit
 | D3 | Deploy secret could be read from another branch if the `production` environment is not limited to `main` | Medium | ✅ Checked 23.11: limited to `main` |
 | D4 | Third-party GitHub Actions were referenced by tag (`@v4`), not by commit SHA | Low | ✅ Fixed in this PR |
 | D5 | Production app: no debug console, no stack traces, sensitive paths not served, CSRF enforced, cookie `Secure; HttpOnly; SameSite=Lax` | — | ✅ Pass |
-| D6 | No security headers (HSTS, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) | Medium | ✅ Fixed in #46 (checked 23.11) |
+| D6 | No security headers (HSTS, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) | Medium | ✅ Fixed in #46 (checked 23.11); full CSP in #57 (checked 29.11) |
 | D7 | Free Render PostgreSQL accepts connections from the whole internet by default (password protected) | Low | ⚠️ Check on Render (owner: Harun) |
 | D8 | Demo accounts on the live site use publicly documented e-mail addresses. A demo password once committed in `scripts/run_demo.py` (removed on 18.11) must not be used on the live site | Low | ⚠️ Check on Render (owner: Harun) |
 | D9 | Server software visible: live site sends `Server: cloudflare` and `x-render-origin-server: gunicorn` (no version number) | Info | Accepted |
@@ -77,9 +77,10 @@ Started exactly like on Render, `gunicorn --chdir src "campusevent.web:create_we
 
 ### D6 Security headers: fixed in #46
 Before #46, no response set HSTS, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options` or `Referrer-Policy`, so the pages could be framed (clickjacking) and HTTPS was not pinned in the browser. With #46 merged, the app started with the production command now sends on every response:
-`Strict-Transport-Security: max-age=31536000`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`.
+`Strict-Transport-Security: max-age=31536000`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, and, since #57 (merged 25.11), the full policy
+`Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-…'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
 
-The CSP only covers framing. It does not restrict scripts and styles, because the templates still use inline `<script>` and `<style>` blocks. A full policy (only our own site, a nonce for every inline script) is in #57; since #44, Bootstrap and the Inter font are served by the app, which makes that possible.
+#46 first sent `frame-ancestors 'none'` only, which covers framing but not scripts. #57 replaced it with the full policy above: scripts run only from our own site or with the nonce of the response (a new random nonce for every response), so text typed by a user can never run as a script; styles stay `'unsafe-inline'` for the `style="…"` attributes, which cannot run code. This is possible because since #44 Bootstrap and the Inter font are served by the app. Checked on 29.11.2026 on `main` (`de957b6`) with the production start command.
 
 ## Checks for the account owners
 The owner of this report has no Render access, so these items are for the people who have it.
@@ -104,7 +105,7 @@ Checked by Emir on 23.11.2026, with harmless `GET` requests only, from outside:
 | Session cookie | `Secure; HttpOnly; Path=/; SameSite=Lax` |
 | `/console`, `/.env`, `/.git/config` | `404` |
 | Server headers | `Server: cloudflare`, `x-render-origin-server: gunicorn`, no version number |
-| Security headers | After #46 was deployed (checked by Harun and Emir on 23.11): `Strict-Transport-Security`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` |
+| Security headers | After #46 was deployed (checked by Harun and Emir on 23.11): `Strict-Transport-Security`, `X-Frame-Options: DENY`, `Content-Security-Policy` (since #57 the full policy, see D6), `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` |
 
 To repeat the checks after a deploy:
 ```bash
@@ -119,5 +120,5 @@ curl -s -o /dev/null -w "%{http_code}\n" https://campusevent-86ax.onrender.com/.
 Expected results:
 - The first command prints `301` with an `https://` address.
 - `Set-Cookie` ends with `Secure; HttpOnly; Path=/; SameSite=Lax`.
-- The response has `Strict-Transport-Security`, `X-Frame-Options: DENY` and `Content-Security-Policy: frame-ancestors 'none'`.
+- The response has `Strict-Transport-Security`, `X-Frame-Options: DENY` and `Content-Security-Policy` starting with `default-src 'self'; script-src 'self' 'nonce-` and ending with `frame-ancestors 'none'`.
 - `/console` and `/.env` return 404.
