@@ -4,17 +4,17 @@
 Covers the Events domain across UC-04, UC-05, UC-06, UC-09, UC-10, UC-11, and UC-12 (including BR-04 to BR-08, BR-11 to BR-18, NFR-02 and NFR-04). Combines service-level unit tests (`tests/test_event_service.py`), use-case tests (`test_uc04_create_event.py` through `test_uc12_review_event_requests.py`), and database repository tests (`tests/db/test_event_repository.py`).
 
 ## Results
-- Unit and use-case suite: 56 passed, 0 failed (30 requirement tests across UC-04, UC-05, UC-06, UC-09, UC-10, UC-11, and UC-12 plus 26 unit tests in `tests/test_event_service.py`).
+- Unit and use-case suite: 58 passed, 0 failed (30 requirement tests across UC-04, UC-05, UC-06, UC-09, UC-10, UC-11, and UC-12 plus 28 unit tests in `tests/test_event_service.py`; the last two came with #67 for the penetration test findings P4 and P5).
 - Database tests: 8 tests in `tests/db/test_event_repository.py` are skipped locally without PostgreSQL and run in CI with `TEST_DATABASE_URL`, covering `SqlEventRepository`.
 - Environment: Verified locally on Python 3.14.8 (`pytest-9.2.0`), while CI runs on Python 3.12 with `TEST_DATABASE_URL`.
-- Coverage: `src/campusevent/events.py` reaches 96% (235 statements, 11 missed, 60 branches, 2 partial), and `src/campusevent/repositories/event_repository.py` (`SqlEventRepository`) reaches 95% (123 statements, 5 missed, 18 branches, 2 partial) on `main` (`439b670`, the final CI run 45879648843 of the report: 473 passed, 97% full-suite coverage, see `docs/tests/coverage/README.md`).
+- Coverage: `src/campusevent/events.py` reaches 96% (244 statements, 11 missed, 64 branches, 2 partial), and `src/campusevent/repositories/event_repository.py` (`SqlEventRepository`) reaches 95% (123 statements, 5 missed, 18 branches, 2 partial) on `main` (`de957b6`, the final CI run 46192370357 of the report: 479 passed, 97% full-suite coverage, see `docs/tests/coverage/README.md`).
 
 ## Traceability
-The full matrix (requirement → rule → tests → code → result) is in [`docs/tests/coverage/events.md`](../tests/coverage/events.md#traceability-matrix). It lists all 30 requirement tests, all 26 unit tests and all 8 database tests of this part in 29 rows, one per rule. All 29 rows pass on `main` (`439b670`, final CI run, 26.11.2026). In short:
+The full matrix (requirement → rule → tests → code → result) is in [`docs/tests/coverage/events.md`](../tests/coverage/events.md#traceability-matrix). It lists all 30 requirement tests, all 28 unit tests and all 8 database tests of this part in 31 rows, one per rule. All 31 rows pass on `main` (`de957b6`, final CI run, 28.11.2026). In short:
 
 | Use case | Business rules | Requirement tests | Unit tests | Database tests | NFR tests | Result |
 |---|---|---|---|---|---|---|
-| UC-04 Create event | BR-04, BR-05, BR-06, BR-14, BR-15, BR-16 | 5 | 7 | 3 | – | ✅ |
+| UC-04 Create event | BR-04, BR-05, BR-06, BR-14, BR-15, BR-16 | 5 | 9 | 3 | – | ✅ |
 | UC-05 Browse and filter events | BR-14, BR-15 | 5 | 4 | 1 | – | ✅ |
 | UC-06 Join event | BR-07, BR-08, BR-15 | 5 | 5 | 2 | – | ✅ |
 | UC-09 Activity history | BR-11, BR-13 | 2 | 2 | 1 | – | ✅ |
