@@ -4,13 +4,13 @@ Full-suite project coverage is 97% in [docs/tests/coverage/README.md](README.md)
 
 | File / Component | Coverage | Notes |
 |---|---|---|
-| `src/campusevent/events.py` | 96% (235 stmts, 11 miss, 60 branch, 2 partial) | Events service logic |
-| `src/campusevent/repositories/event_repository.py` (`SqlEventRepository`) | 95% (123 stmts, 5 miss, 18 branch, 2 partial) on `main` (`439b670`, final run) | Skipped locally without `TEST_DATABASE_URL`; runs in CI with PostgreSQL |
+| `src/campusevent/events.py` | 96% (244 stmts, 11 miss, 64 branch, 2 partial) | Events service logic |
+| `src/campusevent/repositories/event_repository.py` (`SqlEventRepository`) | 95% (123 stmts, 5 miss, 18 branch, 2 partial) on `main` (`de957b6`, final run) | Skipped locally without `TEST_DATABASE_URL`; runs in CI with PostgreSQL |
 
 The 44% figure seen when running only the Events tests covers only the subset of files touched in that run; see [docs/tests/coverage/README.md](README.md) for the full-suite total (97%).
 
 ## Traceability matrix
-Requirement → rule → tests → code, with the result on `main` (CI run 45879648843 of `439b670`, 26.11.2026, the final run of the report: 473 passed, 0 failed). Req = the requirement tests `tests/test_uc04_*` to `tests/test_uc12_*`, Unit = `tests/test_event_service.py`, DB = `tests/db/test_event_repository.py` (PostgreSQL 16 in CI), NFR = `tests/test_nfr.py`. All 30 requirement tests, all 26 unit tests and all 8 database tests of the events part are in the table.
+Requirement → rule → tests → code, with the result on `main` (CI run 46192370357 of `de957b6`, 28.11.2026, the final run of the report: 479 passed, 0 failed). Req = the requirement tests `tests/test_uc04_*` to `tests/test_uc12_*`, Unit = `tests/test_event_service.py`, DB = `tests/db/test_event_repository.py` (PostgreSQL 16 in CI), NFR = `tests/test_nfr.py`. All 30 requirement tests, all 28 unit tests and all 8 database tests of the events part are in the table.
 
 | Requirement | Rule | Tests | Code | Result |
 |---|---|---|---|---|
@@ -19,6 +19,8 @@ Requirement → rule → tests → code, with the result on `main` (CI run 45879
 | UC-04 | Title and category are required; at most 120 and 60 characters | Unit `test_title_and_category_are_required_and_limited` | `create_event` (`TITLE_MAX`, `CATEGORY_MAX`) | ✅ |
 | UC-04, BR-14 | Any free-text category; stored trimmed and in lower case (also the Turkish İ) | Req `test_any_free_text_category_is_accepted`; Unit `test_category_is_stored_trimmed_and_lower_case` | `create_event` | ✅ |
 | UC-04 | An event cannot start in the past | Unit `test_event_in_the_past_is_refused` | `create_event` (clock) | ✅ |
+| UC-04, penetration test P4 | Title and category refuse control characters (CR, LF, ESC); an emoji title is still accepted | Unit `test_title_and_category_reject_control_characters` | `create_event` (`_has_control_chars`, #67) | ✅ |
+| UC-04, penetration test P5 | A description has at most 2,000 characters | Unit `test_description_length_is_limited` | `create_event` (`DESCRIPTION_MAX`, #67) | ✅ |
 | UC-04, UC-07, BR-06, BR-16 | A pending request holds its facility slot; two active events never overlap in one facility | Req `test_pending_request_holds_the_facility_slot`; Unit `test_pending_request_holds_the_slot_and_cancel_frees_it`; DB `test_overlapping_active_event_becomes_a_facility_conflict`, `test_active_on_finds_events_that_overlap_the_utc_day` | `create_event`, `check_bookable`, `SqlEventRepository.active_on`, constraint `ex_event_facility_no_overlap` | ✅ |
 | UC-05, BR-15 | Only *Open* events are listed; a pending request never | Req `test_pending_request_is_not_listed_until_approved`; Unit `test_search_lists_only_open_events_and_filters_combine` | `search_events` | ✅ |
 | UC-05, BR-14 | Filters by category, date and keyword, also combined; sorted by start time; no match gives an empty list | Req `test_filter_by_category`, `test_filter_by_date`, `test_filter_by_keyword_in_the_title`, `test_no_result_returns_empty_list`; Unit `test_search_lists_only_open_events_and_filters_combine` | `search_events`, `SqlEventRepository.list_by_status` | ✅ |
@@ -44,15 +46,15 @@ Requirement → rule → tests → code, with the result on `main` (CI run 45879
 | Design report 5.3, 7.1 | The event row is locked while it changes (join, leave, cancel, review) | DB `test_get_for_update_locks_the_event_row` | `SqlEventRepository.get_for_update` (`SELECT … FOR UPDATE`) | ✅ |
 | NFR-02 | Search stays under 2 s with 1,000 open events | NFR `test_nfr02_search_is_fast_with_1000_open_events`; PostgreSQL timing in the [non-functional tests](../non-func-tests/events.md) | `search_events`, `SqlEventRepository` (`selectinload`, #58) | ✅ |
 
-**Requirements coverage:** all 7 use cases of this part (UC-04, UC-05, UC-06, UC-09, UC-10, UC-11, UC-12) and all 13 business rules they use (BR-04 to BR-08 and BR-11 to BR-18; BR-06 and BR-16 are shared with the facilities part, BR-14 with profiles) have passing tests: 29 of 29 rows ✅.
+**Requirements coverage:** all 7 use cases of this part (UC-04, UC-05, UC-06, UC-09, UC-10, UC-11, UC-12) and all 13 business rules they use (BR-04 to BR-08 and BR-11 to BR-18; BR-06 and BR-16 are shared with the facilities part, BR-14 with profiles) have passing tests: 31 of 31 rows ✅.
 
 ## Uncovered Lines in `src/campusevent/events.py`
-- Line 37: Real system clock fallback when no explicit clock is provided.
-- Line 213: `continue` in `expire_pending_requests` when a request is no longer pending.
-- Lines 221–223: Rollback in `expire_pending_requests` on error.
-- Line 326: Guard in `complete_event` checking that only an open or full event can be completed.
-- Lines 330–332: Rollback in `complete_event` on error.
-- Lines 351–352: Concurrent update / conflict path when another request modifies the same slot or record.
+- Line 39: Real system clock fallback when no explicit clock is provided.
+- Line 225: `continue` in `expire_pending_requests` when a request is no longer pending.
+- Lines 233–235: Rollback in `expire_pending_requests` on error.
+- Line 338: Guard in `complete_event` checking that only an open or full event can be completed.
+- Lines 342–344: Rollback in `complete_event` on error.
+- Lines 363–364: Concurrent update / conflict path when another request modifies the same slot or record.
 
 ## Uncovered Lines in `src/campusevent/repositories/event_repository.py`
-- Missed lines/branches (`439b670`): `78`, `116->exit`, `149`, `183–185`.
+- Missed lines/branches (`de957b6`): `78`, `116->exit`, `149`, `183–185`.

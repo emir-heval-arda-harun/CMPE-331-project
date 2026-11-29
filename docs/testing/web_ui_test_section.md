@@ -28,8 +28,8 @@ The parts the instructor asked for on 17.11 are in their own files:
 | All web tests (with the facility page, 26, the log in limits of #55, 4, the composition root, 3, and the demo script of #61, 1) | 190 | 190 | 0 |
 | Requirement tests of UC-01, UC-02, UC-03 (`tests/test_uc01_*` to `test_uc03_*`) | 10 | 10 | 0 |
 | Requirement tests of UC-04 to UC-06, UC-09 to UC-12 and their NFR tests | 33 | 33 | 0 (with the real `EventService`, task 3.4, on `main` since 23.11) |
-| The whole repository (`python -m pytest`, without a database) | 473 | 400 | 0; the 73 database tests are skipped without `TEST_DATABASE_URL` (PostgreSQL) |
-| The whole repository in CI with PostgreSQL 16 (final CI run 45879648843 of `main` at `439b670`, 26.11.2026) | 473 | 473 | 0 |
+| The whole repository (`python -m pytest`, without a database) | 479 | 403 | 0; 76 of the 77 database and integration tests are skipped without `TEST_DATABASE_URL` (PostgreSQL); `test_in_memory_unit_of_work_records_the_calls` needs no database |
+| The whole repository in CI with PostgreSQL 16 (final CI run 46192370357 of `main` at `de957b6`, 28.11.2026) | 479 | 479 | 0 |
 
 **Code coverage** of the web UI of this section: **99 %** of statements and branches (539 statements, 98 branches); five of the six files are at 100 % or 99 %. Details and the two uncovered lines: [coverage file](../tests/coverage/web-ui.md#code-coverage).
 
@@ -39,7 +39,7 @@ The parts the instructor asked for on 17.11 are in their own files:
 
 **Live site** (NFR-03, 23.11, from outside): HTTP is redirected to HTTPS, TLS 1.2 and 1.3 with a valid certificate, TLS 1.0 and 1.1 refused, the session cookie is `Secure` and `HttpOnly`. The site sent no security headers; since #46 (merged 23.11) it sends all five, checked on the live site after the deploy (section 6, item 9). Since #57 (merged 25.11) the Content-Security-Policy allows only our own site and scripts with the nonce of the answer, so an injected `<script>` does not run (checked on the live site on 25.11). Details: [non-functional tests](../tests/non-func-tests/web-ui.md).
 
-**Penetration test** (23.11, all attacks through the pages, in memory and on PostgreSQL): 46 checks, 33 secure, 8 findings (3 medium, 5 low). The three in the web UI (the calendar file, the size of a form, `HEAD` requests that skipped the CSRF check) are fixed in #49 and the five in `AuthService` in #55 (Harun), both merged on 23.11; on `main` the script now gives 41 secure, 0 findings, 5 notes. Still open: the service parts of P4 and P5 in `EventService` (#51). Report: [`docs/tests/security/pentest-web.md`](../tests/security/pentest-web.md) (#48).
+**Penetration test** (23.11, all attacks through the pages, in memory and on PostgreSQL): 46 checks, 33 secure, 8 findings (3 medium, 5 low). The three in the web UI (the calendar file, the size of a form, `HEAD` requests that skipped the CSRF check) are fixed in #49 and the five in `AuthService` in #55 (Harun), both merged on 23.11; on `main` the script now gives 41 secure, 0 findings, 5 notes. The service parts of P4 and P5 in `EventService` (#51) followed in #67 (Arda, 28.11): titles and categories refuse control characters, and a description has at most 2,000 characters. Report: [`docs/tests/security/pentest-web.md`](../tests/security/pentest-web.md) (#48).
 
 ## 3. Traceability
 The [traceability matrix](../tests/coverage/web-ui.md#traceability-matrix) maps every step and alternative flow of the use cases of this section, the business rules (BR-01, BR-03, BR-04, BR-15), the team time rule and the NFRs to their tests and to the code. 33 of 33 rows have passing tests, and each of the 156 tests appears in the matrix.
