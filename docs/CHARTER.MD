@@ -113,7 +113,7 @@ Added on 29.11.2026 after the repository review (#34). The criteria follow from 
 | Every requirement is tested | Each use case, business rule and non-functional requirement has at least one automated test | UC 12/12, BR 18/18, NFR 7/7 ([testing report](testing/README.md)) |
 | Tests pass on the real database | All tests pass in CI on PostgreSQL 16 | 479 passed, 0 failed, coverage 97 % ([CI run 46192370357](https://github.com/emir-heval-arda-harun/CMPE-331-project/actions/runs/46192370357)) |
 | No facility booking conflicts | Two events cannot book the same facility time, also with requests at the same moment | Row lock in one transaction; integration test [`tests/db/test_booking_race.py`](../tests/db/test_booking_race.py) (risk R-01) |
-| Only reviewed changes reach `main` | Every change goes through a pull request with a teammate's approval | `main` is protected: one approving review, also for admins |
+| Only reviewed changes reach `main` | Since 18.11.2026, every change goes through a pull request with a teammate's approval | `main` is protected since 18.11.2026: one approving review, also for admins since 29.11.2026. Before that, #7 was merged without a review and reviewed afterwards ([AI mistakes caught, case 8](ai/mistakes_caught.md#8-merged-without-a-review)) |
 | No open serious security findings | All findings of the penetration tests are fixed; no High or Critical findings | Web: 8 of 8 findings fixed ([pentest-web.md](tests/security/pentest-web.md)); deployment: no High or Critical findings ([deployment.md](tests/security/deployment.md)) |
 
 
